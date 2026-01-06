@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+clamd
+smoothglue-malware-scan
+openshield
+pydantic
+aiofiles
+colorlog
+pip-tools

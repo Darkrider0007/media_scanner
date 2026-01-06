@@ -1,0 +1,46 @@
+.venv
+__pycache__/
+*.pyc
+
+# Ignore log files
+logs/*
+app/logs/*
+
+# Ignore database files
+*.db
+*.sqlite3
+
+# Ignore environment variable files
+.env
+.env.local
+.env.*.local
+
+# Ignore IDE specific files
+.vscode/
+.idea/
+
+# Ignore system files
+.DS_Store
+Thumbs.db
+
+# Ignore media files
+media/
+storage/*
+
+# Ignore test output
+test_output/
+
+# Ignore coverage reports
+htmlcov/
+
+# Ignore compiled files
+*.obj
+*.exe
+*.dll
+*.so
+
+# Ignore temporary files
+*.tmp
+*.log
+*.bak
+
