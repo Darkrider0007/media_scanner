@@ -11,6 +11,20 @@ Results are logged to JSON files and aggregated into a CSV with a simple threat 
 ---
 
 **Key Features**
+````markdown
+# Media Scanner (FastAPI)
+
+A lightweight malware scanning service for large media files (images/videos, multi‑GB safe via streamed I/O). It exposes a simple HTTP endpoint to upload a file, streams it to disk, and runs multiple scanners:
+
+- ClamAV (signature antivirus)
+- SmoothGlue ClamAV stream scanner
+- OpenShield CLI scanner
+
+Results are logged to JSON files and aggregated into a CSV with a simple threat score.
+
+---
+
+**Key Features**
 - FastAPI app with a single `POST /upload` endpoint
 - Streams uploads to `storage/uploads/` without loading entire files into memory
 - Runs ClamAV via subprocess, SmoothGlue via daemon (`clamd`), and OpenShield via CLI
@@ -30,9 +44,9 @@ Results are logged to JSON files and aggregated into a CSV with a simple threat 
 - Endpoint: `POST /upload`
 - Form field: `file` (multipart/form‑data)
 - Response JSON:
-  - `file`: uploaded filename
-  - `scan_results`: per‑engine status
-  - `threat_score`: aggregated score
+	- `file`: uploaded filename
+	- `scan_results`: per‑engine status
+	- `threat_score`: aggregated score
 
 Example requests:
 
@@ -56,8 +70,8 @@ Prerequisites:
 - ClamAV installed and configured (see [CLAMAV_SETUP.md](CLAMAV_SETUP.md))
 
 1) Install ClamAV and update signatures
-	- Follow [CLAMAV_SETUP.md](CLAMAV_SETUP.md) sections 2–5
-	- Ensure `freshclam` completes without errors
+		- Follow [CLAMAV_SETUP.md](CLAMAV_SETUP.md) sections 2–5
+		- Ensure `freshclam` completes without errors
 
 2) Generate a dependency lock file (first‑time only)
 
@@ -85,9 +99,9 @@ Notes:
 **Linux/macOS Manual Setup**
 
 1) Install ClamAV and update signatures
-	- Linux (Debian/Ubuntu): `sudo apt install clamav clamav-daemon && sudo freshclam`
-	- macOS (Homebrew): `brew install clamav && freshclam`
-	- For details, see [CLAMAV_SETUP.md](CLAMAV_SETUP.md) sections 7–8
+		- Linux (Debian/Ubuntu): `sudo apt install clamav clamav-daemon && sudo freshclam`
+		- macOS (Homebrew): `brew install clamav && freshclam`
+		- For details, see [CLAMAV_SETUP.md](CLAMAV_SETUP.md) sections 7–8
 
 2) Create and activate a virtual environment, then install deps
 
@@ -110,7 +124,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 Platform Notes:
 - Edit the ClamAV path in [app/scanners/clamav_scanner.py](app/scanners/clamav_scanner.py) to `clamscan` (on PATH) or your installation path.
-- Ensure `clamd` is enabled and listening on `127.0.0.1:3310` for SmoothGlue; see daemon config in [CLAMAV_SETUP.md](CLAMAV_SETUP.md).
+- Ensure `clamd` is enabled and listening on `127.0.0.1:3310` for SmoothGlue; see daemon config in [CLAMAV_SETUP.md](app/CLAMAV_SETUP.md).
 
 ---
 
@@ -131,3 +145,40 @@ Platform Notes:
 
 **Contributing**
 See the contribution guidelines in [contributes.md](contributes.md).
+
+---
+
+**Folder Upload API**
+- **Endpoint:** `POST /upload_folder`
+- **Accepts:**
+	- A single zip archive via form field `zip_file` (multipart/form-data). The server will extract the archive in-memory and scan each file member.
+	- Multiple files via repeated form fields named `file` (curl: `-F 'file=@...')` or via the `files` field (array of UploadFile).
+- **Behavior:**
+	- The endpoint removes any previous uploads by calling `delete_existing_uploads()` before saving new files.
+	- Each file is saved to the `storage/uploads/` directory and passed to the existing pipeline (`scan_all`) so the same scanners and logging apply.
+	- Results are appended to `app/logs/final_report.csv` and the endpoint returns JSON with an array `results` containing objects with keys: `file`, `scan_results`, and `threat_score`.
+- **Memory note:**
+	- Normal file uploads are streamed to disk to avoid large memory usage. When uploading a zip archive the server reads the archive into memory to iterate its members — avoid extremely large zip files if memory is limited.
+- **Examples**
+
+Zip archive (each member scanned):
+```bash
+curl -X POST -F "zip_file=@/path/to/archive.zip" http://127.0.0.1:8000/upload_folder
+```
+
+Multiple files (repeat `file` field):
+```bash
+curl -X POST \
+	-F "file=@/C:/Users/rohan/Downloads/Solo Leveling/S02E13.mkv" \
+	-F "file=@/C:/Users/rohan/Downloads/Solo Leveling/S02E12.mkv" \
+	-F "file=@/C:/Users/rohan/Downloads/Solo Leveling/S02E11.mkv" \
+	http://127.0.0.1:8000/upload_folder
+```
+
+Windows PowerShell example (multiple files):
+```powershell
+# PowerShell 7+
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/upload_folder -Form @{ file = Get-Item "C:\path\to\file1.mkv"; file = Get-Item "C:\path\to\file2.mkv" }
+```
+
+````

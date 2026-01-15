@@ -49,3 +49,23 @@ async def save_upload_stream(upload_file):
         except Exception:
             logger.exception("Failed to remove partial file: %s", path)
         raise
+
+
+async def save_bytes_stream(data: bytes):
+    """Save raw bytes to a new upload file and return the path."""
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    file_id = str(uuid4())
+    path = os.path.join(UPLOAD_DIR, file_id)
+
+    try:
+        async with aiofiles.open(path, "wb") as out:
+            await out.write(data)
+        return path
+    except Exception:
+        logger.exception("Error saving bytes to: %s", path)
+        try:
+            if os.path.exists(path):
+                os.remove(path)
+        except Exception:
+            logger.exception("Failed to remove partial file: %s", path)
+        raise
